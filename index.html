@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>빅스톤 - 월별 목표 관리 & 2025 리뷰</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #202124;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 15px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: white;
+            padding: 15px 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            border-bottom: 2px solid #e8eaed;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 15px;
+            color: #5f6368;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            color: #202124;
+            background: #f8f9fa;
+        }
+
+        .tab.active {
+            color: #1a73e8;
+            border-bottom-color: #1a73e8;
+            font-weight: 500;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 400;
+            color: #202124;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .btn-primary {
+            background: #1a73e8;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1765cc;
+        }
+
+        .btn-secondary {
+            background: #f1f3f4;
+            color: #202124;
+        }
+
+        .btn-secondary:hover {
+            background: #e8eaed;
+        }
+
+        /* 뷰 영역 공통 스타일 */
+        .view-content {
+            flex: 1;
+            overflow-y: auto;
+            display: none;
+            min-height: 0;
+        }
+        
+        .view-content.active {
+            display: block;
+        }
+
+        /* === 빅스톤 뷰 스타일 === */
+        .year-view {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .month-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            text-align: left;
+        }
+
+        .month-card:hover {
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+            transform: translateY(-2px);
+        }
+
+        .month-name {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 10px;
+            text-align: center;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e8eaed;
+        }
+
+        .completion-status {
+            font-size: 12px;
+            color: #5f6368;
+            text-align: center;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #e8eaed;
+        }
+
+        .bigstone-preview { margin-top: 10px; font-size: 12px; }
+        .bigstone-category { margin-bottom: 8px; }
+        .bigstone-category-title { font-weight: 500; color: #1a73e8; margin-bottom: 4px; }
+        .bigstone-item { padding: 4px 0; color: #5f6368; display: flex; align-items: start; gap: 4px; }
+        .bigstone-item.completed { text-decoration: line-through; opacity: 0.6; }
+        .bigstone-item::before { content: '•'; color: #1a73e8; }
+
+        .month-detail {
+            display: none;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .month-detail.active {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .section { padding: 20px; background: #f8f9fa; border-radius: 8px; }
+        .section-title { font-size: 18px; font-weight: 500; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .category { margin-bottom: 20px; }
+        .category-name { font-size: 14px; font-weight: 500; color: #5f6368; margin-bottom: 10px; }
+
+        .task-item {
+            background: white; padding: 12px; margin-bottom: 8px; border-radius: 4px;
+            display: flex; align-items: flex-start; gap: 10px;
+            border-left: 3px solid #1a73e8; cursor: move; transition: all 0.2s;
+        }
+        .task-item.completed { opacity: 0.6; }
+        .task-item.dragging { opacity: 0.5; transform: scale(1.02); }
+        .task-item.drag-over { border-top: 3px solid #1a73e8; }
+        .drag-handle { color: #dadce0; cursor: move; font-size: 16px; }
+        .task-checkbox { width: 18px; height: 18px; cursor: pointer; margin-top: 2px; }
+        .task-content { flex: 1; }
+        .task-text { font-size: 14px; margin-bottom: 4px; }
+        .task-text.completed { text-decoration: line-through; color: #5f6368; }
+        .task-deadline { font-size: 12px; color: #5f6368; }
+        .task-memo { font-size: 12px; color: #5f6368; font-style: italic; margin-top: 4px; }
+        .task-actions { display: flex; gap: 5px; }
+        .btn-icon { background: transparent; border: none; cursor: pointer; padding: 4px; color: #5f6368; font-size: 16px; }
+        .btn-icon:hover { color: #202124; }
+        .add-task-form { margin-top: 15px; display: none; }
+        .add-task-form.active { display: block; }
+        .edit-task-form { background: white; padding: 12px; margin-bottom: 8px; border-radius: 4px; border-left: 3px solid #34a853; }
+        .edit-task-form input, .edit-task-form textarea { margin-bottom: 8px; }
+        input, textarea { width: 100%; padding: 8px; margin-bottom: 8px; border: 1px solid #dadce0; border-radius: 4px; font-size: 14px; font-family: inherit; }
+        textarea { resize: vertical; min-height: 60px; }
+        .form-buttons { display: flex; gap: 8px; justify-content: flex-end; }
+        .back-button { margin-bottom: 15px; }
+
+        /* === 만다라트 스타일 === */
+        .mandalart-container {
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .mandalart-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            max-width: 800px;
+            aspect-ratio: 1 / 1;
+            gap: 4px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 4px;
+            background-color: #f1f5f9;
+        }
+
+        .sub-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 2px;
+            border-radius: 4px;
+        }
+
+        .grid-cell {
+            width: 100%; height: 100%; padding: 4px; border: 1px solid #e2e8f0; border-radius: 4px;
+            resize: none; font-size: 0.8rem; text-align: center;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s ease-in-out; background-color: #ffffff;
+            word-break: keep-all;
+        }
+        .grid-cell:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5); background-color: #eff6ff; }
+        .grid-cell.main-goal { background-color: #0f172a; color: #ffffff; font-weight: 700; font-size: 1rem; }
+        .grid-cell.sub-goal { background-color: #fefce8; font-weight: 600; border: 1px solid #fde047; }
+        .grid-cell.outer-goal-center { background-color: #e5e7eb; font-weight: 600; border: 2px solid #fde047; cursor: not-allowed; }
+        .grid-cell.action-plan { background-color: #ffffff; }
+        .cell-0, .center-0 { border: 2px solid #fb7185; background-color: #fff1f2; }
+        .cell-1, .center-1 { border: 2px solid #f97186; background-color: #fff7ed; }
+        .cell-2, .center-2 { border: 2px solid #22c55e; background-color: #f0fdf4; }
+        .cell-3, .center-3 { border: 2px solid #fde047; background-color: #fefce8; }
+        .cell-4, .center-4 { border: 2px solid #06b6d4; background-color: #ecfeff; }
+        .cell-5, .center-5 { border: 2px solid #8b5cf6; background-color: #f5f3ff; }
+        .cell-6, .center-6 { border: 2px solid #ec4899; background-color: #fdf2f8; }
+        .cell-7, .center-7 { border: 2px solid #6366f1; background-color: #eef2ff; }
+        .sub-grid-center { border: 2px solid #3b82f6; background-color: #eff6ff; padding: 2px; }
+
+        /* === 리뷰(Review) 스타일 - 개선됨 === */
+        .review-wrapper {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .review-board {
+            width: 100%;
+            flex: 1;
+            min-height: 500px;
+            background-color: #ffffff;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #e0e0e0;
+        }
+
+        /* 배경 라인 및 텍스트 (SVG 활용) */
+        .review-bg-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .center-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            background-color: #fdd835;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 1;
+        }
+
+        .zone-label {
+            position: absolute;
+            font-size: 16px;
+            font-weight: bold;
+            color: #888;
+            background: rgba(255,255,255,0.9);
+            padding: 4px 10px;
+            border-radius: 4px;
+            z-index: 1;
+        }
+        
+        .zone-label.me { top: 8%; left: 8%; }
+        .zone-label.work { top: 8%; right: 8%; }
+        .zone-label.family { bottom: 8%; left: 50%; transform: translateX(-50%); }
+
+        /* 포스트잇 - 개선됨 */
+        .post-it {
+            position: absolute;
+            width: 100px;
+            height: 80px;
+            min-width: 60px;
+            min-height: 50px;
+            max-width: 250px;
+            max-height: 200px;
+            background-color: #fff9c4;
+            box-shadow: 2px 2px 6px rgba(0,0,0,0.15);
+            padding: 6px;
+            border-radius: 2px;
+            cursor: grab;
+            z-index: 10;
+            transition: box-shadow 0.2s, transform 0.1s;
+            display: flex;
+            flex-direction: column;
+            resize: both;
+            overflow: hidden;
+        }
+
+        .post-it:hover {
+            box-shadow: 3px 3px 10px rgba(0,0,0,0.2);
+        }
+
+        .post-it:active {
+            cursor: grabbing;
+            box-shadow: 4px 4px 12px rgba(0,0,0,0.25);
+            z-index: 100;
+        }
+
+        .post-it-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+            cursor: grab;
+            flex-shrink: 0;
+        }
+
+        .post-it-color-picker {
+            display: flex;
+            gap: 3px;
+        }
+
+        .color-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 1px solid rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+
+        .color-dot:hover {
+            transform: scale(1.2);
+        }
+
+        .post-it-content {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            resize: none;
+            outline: none;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 11px;
+            line-height: 1.3;
+            cursor: text;
+            overflow: hidden;
+        }
+
+        .btn-delete-postit {
+            border: none;
+            background: none;
+            color: #bbb;
+            cursor: pointer;
+            font-size: 10px;
+            padding: 2px;
+            line-height: 1;
+        }
+        .btn-delete-postit:hover { color: #f44336; }
+
+        .review-controls {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 20;
+            display: flex;
+            gap: 8px;
+        }
+
+        .review-controls button {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        /* 포스트잇 색상 옵션 */
+        .postit-yellow { background-color: #fff9c4; }
+        .postit-pink { background-color: #f8bbd9; }
+        .postit-blue { background-color: #b3e5fc; }
+        .postit-green { background-color: #c8e6c9; }
+        .postit-orange { background-color: #ffe0b2; }
+        .postit-purple { background-color: #e1bee7; }
+
+        @media (max-width: 768px) {
+            .month-detail.active { grid-template-columns: 1fr; }
+            .mandalart-grid { aspect-ratio: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <h1>빅스톤 - 월별 목표 관리</h1>
+                <div class="buttons">
+                    <button class="btn-secondary" onclick="exportData()">📤 내보내기</button>
+                    <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📥 가져오기</button>
+                    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+                </div>
+            </div>
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('bigstone')">빅스톤</button>
+                <button class="tab" onclick="switchTab('mandalart')">만다라트</button>
+                <button class="tab" onclick="switchTab('review')">지난년도 REVIEW</button>
+            </div>
+        </header>
+
+        <div id="bigstoneView" class="view-content active">
+            <div id="yearView" class="year-view">
+                </div>
+
+            <div id="monthDetail" class="month-detail">
+                <div class="section">
+                    <button class="btn-secondary back-button" onclick="showYearView()">← 전체 보기</button>
+                    <div class="section-title">
+                        <span id="monthTitle">빅스톤</span>
+                    </div>
+                    
+                    <div class="category">
+                        <div class="category-name">나</div>
+                        <div id="bigstone-me"></div>
+                        <button class="btn-secondary" onclick="showAddForm('bigstone', 'me')">+ 추가</button>
+                        <div id="form-bigstone-me" class="add-task-form"></div>
+                    </div>
+
+                    <div class="category">
+                        <div class="category-name">가족</div>
+                        <div id="bigstone-family"></div>
+                        <button class="btn-secondary" onclick="showAddForm('bigstone', 'family')">+ 추가</button>
+                        <div id="form-bigstone-family" class="add-task-form"></div>
+                    </div>
+
+                    <div class="category">
+                        <div class="category-name">업무</div>
+                        <div id="bigstone-work"></div>
+                        <button class="btn-secondary" onclick="showAddForm('bigstone', 'work')">+ 추가</button>
+                        <div id="form-bigstone-work" class="add-task-form"></div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">
+                        <span>할 일 리스트</span>
+                    </div>
+                    <div id="todoList"></div>
+                    <button class="btn-secondary" onclick="showAddForm('todo', 'general')">+ 할 일 추가</button>
+                    <div id="form-todo-general" class="add-task-form"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="mandalartView" class="view-content mandalart-container">
+            <div id="mandalart-grid" class="mandalart-grid">
+                </div>
+        </div>
+
+        <div id="reviewView" class="view-content">
+            <div class="review-wrapper">
+                <div class="review-board" id="reviewBoard">
+                    <svg class="review-bg-svg">
+                        <line x1="50%" y1="50%" x2="15%" y2="85%" stroke="#ddd" stroke-width="2" />
+                        <line x1="50%" y1="50%" x2="85%" y2="85%" stroke="#ddd" stroke-width="2" />
+                        
+                        <line x1="50%" y1="20%" x2="20%" y2="12%" stroke="#ddd" stroke-width="2" />
+                        <line x1="50%" y1="20%" x2="80%" y2="12%" stroke="#ddd" stroke-width="2" />
+                        <line x1="50%" y1="50%" x2="50%" y2="20%" stroke="#ddd" stroke-width="2" />
+                    </svg>
+
+                    <div class="center-circle">2025</div>
+                    
+                    <div class="zone-label me">나</div>
+                    <div class="zone-label work">업무</div>
+                    <div class="zone-label family">가족</div>
+
+                    <div class="review-controls">
+                        <button class="btn-primary" onclick="addPostIt()">📝 메모 추가</button>
+                    </div>
+
+                    <div id="postItContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const months = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
+        let currentMonth = null;
+        let data = {
+            bigstones: {},
+            todos: {}
+        };
+
+        // 초기화
+        function init() {
+            loadData();
+            renderYearView();
+        }
+
+        // 연간 뷰 렌더링
+        function renderYearView() {
+            const yearView = document.getElementById('yearView');
+            yearView.innerHTML = '';
+
+            months.forEach((month, index) => {
+                const card = document.createElement('div');
+                card.className = 'month-card';
+                card.onclick = () => showMonthDetail(index);
+
+                const bigstoneCount = countBigstones(index);
+                const todoCount = countTodos(index);
+                const completedBigstones = countCompletedBigstones(index);
+                const completedTodos = countCompletedTodos(index);
+
+                let bigstonesHTML = '';
+                const categories = [
+                    { key: 'me', name: '나' },
+                    { key: 'family', name: '가족' },
+                    { key: 'work', name: '업무' }
+                ];
+
+                categories.forEach(cat => {
+                    const stones = getBigstones(index, cat.key);
+                    if (stones.length > 0) {
+                        bigstonesHTML += `<div class="bigstone-category">`;
+                        bigstonesHTML += `<div class="bigstone-category-title">${cat.name}</div>`;
+                        stones.forEach(stone => {
+                            bigstonesHTML += `<div class="bigstone-item ${stone.completed ? 'completed' : ''}">${stone.text}</div>`;
+                        });
+                        bigstonesHTML += `</div>`;
+                    }
+                });
+
+                card.innerHTML = `
+                    <div class="month-name">${month}</div>
+                    <div class="bigstone-preview">${bigstonesHTML || '<div style="color: #dadce0; text-align: center;">빅스톤을 추가하세요</div>'}</div>
+                    <div class="completion-status">
+                        빅스톤: ${completedBigstones}/${bigstoneCount} | 할일: ${completedTodos}/${todoCount}
+                    </div>
+                `;
+
+                yearView.appendChild(card);
+            });
+        }
+
+        // 월별 상세 보기
+        function showMonthDetail(monthIndex) {
+            currentMonth = monthIndex;
+            document.getElementById('yearView').style.display = 'none';
+            document.getElementById('monthDetail').classList.add('active');
+            document.getElementById('monthTitle').textContent = `${months[monthIndex]} 빅스톤`;
+            
+            renderBigstones(monthIndex);
+            renderTodos(monthIndex);
+        }
+
+        // 연간 뷰로 돌아가기
+        function showYearView() {
+            document.getElementById('yearView').style.display = 'grid';
+            document.getElementById('monthDetail').classList.remove('active');
+            currentMonth = null;
+            renderYearView();
+        }
+
+        // 빅스톤 렌더링
+        function renderBigstones(monthIndex) {
+            const categories = ['me', 'family', 'work'];
+            categories.forEach(category => {
+                const container = document.getElementById(`bigstone-${category}`);
+                container.innerHTML = '';
+
+                const stones = getBigstones(monthIndex, category);
+                stones.forEach((stone, index) => {
+                    container.appendChild(createTaskElement(stone, 'bigstone', category, index));
+                });
+            });
+        }
+
+        // 할일 렌더링
+        function renderTodos(monthIndex) {
+            const container = document.getElementById('todoList');
+            container.innerHTML = '';
+
+            const todos = getTodos(monthIndex);
+            todos.forEach((todo, index) => {
+                container.appendChild(createTaskElement(todo, 'todo', 'general', index));
+            });
+        }
+
+        // 태스크 요소 생성
+        function createTaskElement(task, type, category, index) {
+            const div = document.createElement('div');
+            div.className = `task-item ${task.completed ? 'completed' : ''}`;
+            div.draggable = true;
+            div.dataset.type = type;
+            div.dataset.category = category;
+            div.dataset.index = index;
+
+            div.innerHTML = `
+                <span class="drag-handle">⋮⋮</span>
+                <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''} 
+                    onchange="toggleTask('${type}', '${category}', ${index})">
+                <div class="task-content">
+                    <div class="task-text ${task.completed ? 'completed' : ''}">${task.text}</div>
+                    ${task.deadline ? `<div class="task-deadline">📅 ${task.deadline}</div>` : ''}
+                    ${task.memo ? `<div class="task-memo">📝 ${task.memo}</div>` : ''}
+                </div>
+                <div class="task-actions">
+                    <button class="btn-icon" onclick="editTask('${type}', '${category}', ${index})" title="수정">✏️</button>
+                    <button class="btn-icon" onclick="deleteTask('${type}', '${category}', ${index})" title="삭제">🗑️</button>
+                </div>
+            `;
+
+            div.addEventListener('dragstart', handleDragStart);
+            div.addEventListener('dragend', handleDragEnd);
+            div.addEventListener('dragover', handleDragOver);
+            div.addEventListener('drop', handleDrop);
+            div.addEventListener('dragleave', handleDragLeave);
+
+            return div;
+        }
+
+        // 추가 폼 표시
+        function showAddForm(type, category) {
+            const formId = `form-${type}-${category}`;
+            const form = document.getElementById(formId);
+            
+            form.innerHTML = `
+                <input type="text" id="text-${type}-${category}" placeholder="할 일" required>
+                <input type="date" id="deadline-${type}-${category}" placeholder="마감 기한">
+                <textarea id="memo-${type}-${category}" placeholder="메모 (선택사항)"></textarea>
+                <div class="form-buttons">
+                    <button class="btn-secondary" onclick="hideAddForm('${type}', '${category}')">취소</button>
+                    <button class="btn-primary" onclick="addTask('${type}', '${category}')">추가</button>
+                </div>
+            `;
+            
+            form.classList.add('active');
+        }
+
+        // 추가 폼 숨기기
+        function hideAddForm(type, category) {
+            const formId = `form-${type}-${category}`;
+            const form = document.getElementById(formId);
+            form.classList.remove('active');
+            form.innerHTML = '';
+        }
+
+        // 태스크 추가
+        function addTask(type, category) {
+            const text = document.getElementById(`text-${type}-${category}`).value.trim();
+            if (!text) return;
+
+            const deadline = document.getElementById(`deadline-${type}-${category}`).value;
+            const memo = document.getElementById(`memo-${type}-${category}`).value.trim();
+
+            const task = {
+                text,
+                deadline,
+                memo,
+                completed: false
+            };
+
+            if (type === 'bigstone') {
+                if (!data.bigstones[currentMonth]) data.bigstones[currentMonth] = {};
+                if (!data.bigstones[currentMonth][category]) data.bigstones[currentMonth][category] = [];
+                data.bigstones[currentMonth][category].push(task);
+            } else {
+                if (!data.todos[currentMonth]) data.todos[currentMonth] = [];
+                data.todos[currentMonth].push(task);
+            }
+
+            saveData();
+            hideAddForm(type, category);
+            
+            if (type === 'bigstone') {
+                renderBigstones(currentMonth);
+            } else {
+                renderTodos(currentMonth);
+            }
+        }
+
+        // 태스크 토글
+        function toggleTask(type, category, index) {
+            if (type === 'bigstone') {
+                data.bigstones[currentMonth][category][index].completed = 
+                    !data.bigstones[currentMonth][category][index].completed;
+                renderBigstones(currentMonth);
+            } else {
+                data.todos[currentMonth][index].completed = 
+                    !data.todos[currentMonth][index].completed;
+                renderTodos(currentMonth);
+            }
+            saveData();
+        }
+
+        // 태스크 삭제
+        function deleteTask(type, category, index) {
+            if (!confirm('정말 삭제하시겠습니까?')) return;
+
+            if (type === 'bigstone') {
+                data.bigstones[currentMonth][category].splice(index, 1);
+                renderBigstones(currentMonth);
+            } else {
+                data.todos[currentMonth].splice(index, 1);
+                renderTodos(currentMonth);
+            }
+            saveData();
+        }
+
+        // 태스크 수정
+        function editTask(type, category, index) {
+            const task = type === 'bigstone' 
+                ? data.bigstones[currentMonth][category][index]
+                : data.todos[currentMonth][index];
+
+            const existingForm = document.querySelector('.edit-task-form');
+            if (existingForm) existingForm.remove();
+
+            const formDiv = document.createElement('div');
+            formDiv.className = 'edit-task-form';
+            formDiv.innerHTML = `
+                <input type="text" id="edit-text-${type}-${category}-${index}" value="${task.text}" placeholder="할 일" required>
+                <input type="date" id="edit-deadline-${type}-${category}-${index}" value="${task.deadline || ''}" placeholder="마감 기한">
+                <textarea id="edit-memo-${type}-${category}-${index}" placeholder="메모 (선택사항)">${task.memo || ''}</textarea>
+                <div class="form-buttons">
+                    <button class="btn-secondary" onclick="cancelEdit()">취소</button>
+                    <button class="btn-primary" onclick="saveEdit('${type}', '${category}', ${index})">저장</button>
+                </div>
+            `;
+
+            const containers = type === 'bigstone' 
+                ? document.getElementById(`bigstone-${category}`)
+                : document.getElementById('todoList');
+            
+            const taskItems = containers.querySelectorAll('.task-item');
+            if (taskItems[index]) {
+                taskItems[index].style.display = 'none';
+                taskItems[index].parentNode.insertBefore(formDiv, taskItems[index]);
+            }
+        }
+
+        function cancelEdit() {
+            const form = document.querySelector('.edit-task-form');
+            if (form) {
+                const hiddenTask = form.nextSibling;
+                if (hiddenTask) hiddenTask.style.display = 'flex';
+                form.remove();
+            }
+        }
+
+        function saveEdit(type, category, index) {
+            const text = document.getElementById(`edit-text-${type}-${category}-${index}`).value.trim();
+            if (!text) {
+                alert('할 일을 입력해주세요.');
+                return;
+            }
+
+            const deadline = document.getElementById(`edit-deadline-${type}-${category}-${index}`).value;
+            const memo = document.getElementById(`edit-memo-${type}-${category}-${index}`).value.trim();
+
+            const task = type === 'bigstone' 
+                ? data.bigstones[currentMonth][category][index]
+                : data.todos[currentMonth][index];
+
+            task.text = text;
+            task.deadline = deadline;
+            task.memo = memo;
+
+            saveData();
+            cancelEdit();
+            
+            if (type === 'bigstone') {
+                renderBigstones(currentMonth);
+            } else {
+                renderTodos(currentMonth);
+            }
+        }
+
+        // 데이터 헬퍼 함수
+        function getBigstones(monthIndex, category) {
+            return data.bigstones[monthIndex]?.[category] || [];
+        }
+
+        function getTodos(monthIndex) {
+            return data.todos[monthIndex] || [];
+        }
+
+        function countBigstones(monthIndex) {
+            const bigstones = data.bigstones[monthIndex];
+            if (!bigstones) return 0;
+            return (bigstones.me?.length || 0) + 
+                   (bigstones.family?.length || 0) + 
+                   (bigstones.work?.length || 0);
+        }
+
+        function countTodos(monthIndex) {
+            return data.todos[monthIndex]?.length || 0;
+        }
+
+        function countCompletedBigstones(monthIndex) {
+            const bigstones = data.bigstones[monthIndex];
+            if (!bigstones) return 0;
+            return (bigstones.me?.filter(t => t.completed).length || 0) +
+                   (bigstones.family?.filter(t => t.completed).length || 0) +
+                   (bigstones.work?.filter(t => t.completed).length || 0);
+        }
+
+        function countCompletedTodos(monthIndex) {
+            return data.todos[monthIndex]?.filter(t => t.completed).length || 0;
+        }
+
+        // 로컬 스토리지
+        function saveData() {
+            localStorage.setItem('bigstoneData', JSON.stringify(data));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('bigstoneData');
+            if (saved) {
+                data = JSON.parse(saved);
+            }
+        }
+
+        // 내보내기/가져오기 (빅스톤 + 만다라트 + 리뷰 통합)
+        function exportData() {
+            const exportObj = {
+                bigstone: data,
+                mandalart: currentMandalartData,
+                review: reviewData
+            };
+            const dataStr = JSON.stringify(exportObj, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bigstone_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    
+                    if (importedData.bigstone) {
+                        data = importedData.bigstone;
+                        saveData();
+                        renderYearView();
+                    }
+                    
+                    if (importedData.mandalart) {
+                        currentMandalartData = importedData.mandalart;
+                        localStorage.setItem(MANDALART_STORAGE_KEY, JSON.stringify(currentMandalartData));
+                        if (mandalartInitialized) {
+                            updateMandalartGridFromData(currentMandalartData);
+                        }
+                    }
+
+                    if (importedData.review) {
+                        reviewData = importedData.review;
+                        saveReviewData();
+                        if (document.getElementById('reviewView').style.display === 'block') {
+                            renderReview();
+                        }
+                    }
+                    
+                    alert('데이터를 성공적으로 가져왔습니다!');
+                } catch (error) {
+                    alert('파일을 읽는 중 오류가 발생했습니다.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // 초기 실행
+        init();
+
+        // === 탭 전환 기능 ===
+        function switchTab(tabName) {
+            // 탭 버튼 활성화
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // 뷰 숨기기
+            document.querySelectorAll('.view-content').forEach(view => {
+                view.classList.remove('active');
+                view.style.display = 'none';
+            });
+
+            // 선택된 뷰 보이기
+            if (tabName === 'bigstone') {
+                document.getElementById('bigstoneView').style.display = 'block';
+                document.getElementById('bigstoneView').classList.add('active');
+            } else if (tabName === 'mandalart') {
+                const view = document.getElementById('mandalartView');
+                view.style.display = 'flex';
+                view.classList.add('active');
+                if (!mandalartInitialized) {
+                    createMandalartGrid();
+                    loadMandalart();
+                    mandalartInitialized = true;
+                }
+            } else if (tabName === 'review') {
+                const view = document.getElementById('reviewView');
+                view.style.display = 'block';
+                view.classList.add('active');
+                if (!reviewInitialized) {
+                    loadReviewData();
+                    renderReview();
+                    reviewInitialized = true;
+                }
+            }
+        }
+
+        // === 만다라트 기능 ===
+        let currentMandalartData = {};
+        let mandalartInitialized = false;
+        const CELL_MAP = [0, 1, 2, 7, 8, 3, 6, 5, 4];
+        const MANDALART_STORAGE_KEY = 'mandalartData';
+
+        function createMandalartGrid() {
+            const gridContainer = document.getElementById('mandalart-grid');
+            gridContainer.innerHTML = '';
+
+            for (let i = 0; i < 9; i++) {
+                const subGrid = document.createElement('div');
+                const subGridId = (i === 4) ? 'sub-grid-center' : `sub-grid-${CELL_MAP[i]}`;
+                subGrid.className = `sub-grid ${subGridId}`;
+                subGrid.dataset.gridId = i;
+
+                for (let j = 0; j < 9; j++) {
+                    const cell = document.createElement('textarea');
+                    cell.className = 'grid-cell';
+                    cell.dataset.gridId = i;
+                    cell.dataset.cellId = j;
+                    
+                    const cellGlobalId = `mcell-${i}-${j}`;
+                    cell.id = cellGlobalId;
+
+                    setupMandalartCellStyles(cell, i, j);
+                    cell.addEventListener('input', handleMandalartCellInput);
+                    
+                    subGrid.appendChild(cell);
+                }
+                gridContainer.appendChild(subGrid);
+            }
+        }
+
+        function setupMandalartCellStyles(cell, gridId, cellId) {
+            const isCenterGrid = (gridId === 4);
+            const isCenterCell = (cellId === 4);
+
+            if (isCenterGrid && isCenterCell) {
+                cell.classList.add('main-goal');
+                cell.placeholder = "핵심 목표";
+            } else if (isCenterGrid) {
+                const subGoalIndex = CELL_MAP[cellId];
+                cell.classList.add('sub-goal', `cell-${subGoalIndex}`);
+                cell.dataset.subGoalIndex = subGoalIndex;
+                cell.placeholder = "세부 목표";
+            } else if (isCenterCell) {
+                const subGoalIndex = CELL_MAP[gridId];
+                cell.classList.add('outer-goal-center', `center-${subGoalIndex}`);
+                cell.dataset.subGoalIndex = subGoalIndex;
+                cell.placeholder = "세부 목표";
+                cell.readOnly = true;
+            } else {
+                cell.classList.add('action-plan');
+                cell.placeholder = "실행 계획";
+            }
+        }
+
+        function handleMandalartCellInput(e) {
+            const cell = e.target;
+            const gridId = parseInt(cell.dataset.gridId);
+            const cellId = parseInt(cell.dataset.cellId);
+
+            currentMandalartData[cell.id] = cell.value;
+            localStorage.setItem(MANDALART_STORAGE_KEY, JSON.stringify(currentMandalartData));
+
+            if (gridId === 4 && cellId !== 4) {
+                const subGoalIndex = cell.dataset.subGoalIndex;
+                const targetCell = document.querySelector(`.outer-goal-center[data-sub-goal-index="${subGoalIndex}"]`);
+                if (targetCell) {
+                    targetCell.value = cell.value;
+                }
+            }
+        }
+
+        function updateMandalartGridFromData(data) {
+            if (!data) return;
+            
+            const cells = document.querySelectorAll('#mandalart-grid .grid-cell');
+            cells.forEach(cell => {
+                const cellId = cell.id;
+                const value = data[cellId] || '';
+                if (cell.value !== value) {
+                    cell.value = value;
+                }
+                
+                const gridId = parseInt(cell.dataset.gridId);
+                const cellIdNum = parseInt(cell.dataset.cellId);
+                
+                if (gridId === 4 && cellIdNum !== 4) {
+                    const subGoalIndex = cell.dataset.subGoalIndex;
+                    const targetCell = document.querySelector(`.outer-goal-center[data-sub-goal-index="${subGoalIndex}"]`);
+                    if (targetCell && targetCell.value !== value) {
+                        targetCell.value = value;
+                    }
+                }
+            });
+        }
+
+        function loadMandalart() {
+            try {
+                const dataString = localStorage.getItem(MANDALART_STORAGE_KEY);
+                if (dataString) {
+                    const data = JSON.parse(dataString);
+                    currentMandalartData = data;
+                    updateMandalartGridFromData(data);
+                }
+            } catch (error) {
+                console.error('만다라트 불러오기 실패:', error);
+            }
+        }
+
+        // 드래그 앤 드롭 (빅스톤/투두용)
+        let draggedElement = null;
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+            document.querySelectorAll('.task-item').forEach(item => {
+                item.classList.remove('drag-over');
+            });
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            
+            const draggedType = draggedElement.dataset.type;
+            const draggedCategory = draggedElement.dataset.category;
+            const targetType = this.dataset.type;
+            const targetCategory = this.dataset.category;
+            
+            if (draggedType === targetType && draggedCategory === targetCategory) {
+                this.classList.add('drag-over');
+            }
+            return false;
+        }
+
+        function handleDragLeave(e) {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) e.stopPropagation();
+
+            const draggedType = draggedElement.dataset.type;
+            const draggedCategory = draggedElement.dataset.category;
+            const draggedIndex = parseInt(draggedElement.dataset.index);
+            
+            const targetType = this.dataset.type;
+            const targetCategory = this.dataset.category;
+            const targetIndex = parseInt(this.dataset.index);
+
+            if (draggedType === targetType && draggedCategory === targetCategory && draggedIndex !== targetIndex) {
+                let items;
+                if (draggedType === 'bigstone') {
+                    items = data.bigstones[currentMonth][draggedCategory];
+                } else {
+                    items = data.todos[currentMonth];
+                }
+
+                const [movedItem] = items.splice(draggedIndex, 1);
+                items.splice(targetIndex, 0, movedItem);
+
+                saveData();
+                
+                if (draggedType === 'bigstone') {
+                    renderBigstones(currentMonth);
+                } else {
+                    renderTodos(currentMonth);
+                }
+            }
+            return false;
+        }
+
+        // === 리뷰(Review) 기능 - 개선됨 ===
+        let reviewData = []; // [{id, x, y, content, width, height, color}]
+        let reviewInitialized = false;
+        const REVIEW_STORAGE_KEY = 'reviewData';
+        const POST_IT_COLORS = [
+            { name: 'yellow', class: 'postit-yellow' },
+            { name: 'pink', class: 'postit-pink' },
+            { name: 'blue', class: 'postit-blue' },
+            { name: 'green', class: 'postit-green' },
+            { name: 'orange', class: 'postit-orange' },
+            { name: 'purple', class: 'postit-purple' }
+        ];
+
+        function loadReviewData() {
+            const saved = localStorage.getItem(REVIEW_STORAGE_KEY);
+            if (saved) {
+                reviewData = JSON.parse(saved);
+            }
+        }
+
+        function saveReviewData() {
+            localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviewData));
+        }
+
+        function renderReview() {
+            const container = document.getElementById('postItContainer');
+            container.innerHTML = '';
+            reviewData.forEach(item => {
+                createPostItElement(item);
+            });
+        }
+
+        function addPostIt() {
+            const id = Date.now().toString();
+            // 중앙 근처에 랜덤하게 생성
+            const x = 45 + (Math.random() * 10); 
+            const y = 40 + (Math.random() * 10);
+            
+            const newItem = {
+                id: id,
+                x: x,
+                y: y,
+                content: '',
+                width: 100,
+                height: 80,
+                color: 'yellow'
+            };
+            
+            reviewData.push(newItem);
+            saveReviewData();
+            createPostItElement(newItem);
+        }
+
+        function deletePostIt(id) {
+            if (!confirm('메모를 삭제하시겠습니까?')) return;
+            reviewData = reviewData.filter(item => item.id !== id);
+            saveReviewData();
+            document.getElementById(`postit-${id}`).remove();
+        }
+
+        function changePostItColor(id, colorName) {
+            const item = reviewData.find(d => d.id === id);
+            if (item) {
+                item.color = colorName;
+                saveReviewData();
+                
+                const el = document.getElementById(`postit-${id}`);
+                // 기존 색상 클래스 제거
+                POST_IT_COLORS.forEach(c => el.classList.remove(c.class));
+                // 새 색상 클래스 추가
+                const colorObj = POST_IT_COLORS.find(c => c.name === colorName);
+                if (colorObj) el.classList.add(colorObj.class);
+            }
+        }
+
+        // 포스트잇 폰트 크기 계산 함수
+        function calculateFontSize(width, height) {
+            const area = width * height;
+            // 면적에 따라 폰트 크기 조절 (최소 8px, 최대 14px)
+            if (area < 6000) return 8;
+            if (area < 10000) return 10;
+            if (area < 15000) return 11;
+            if (area < 20000) return 12;
+            return 14;
+        }
+
+        function createPostItElement(item) {
+            const container = document.getElementById('postItContainer');
+            const el = document.createElement('div');
+            el.className = `post-it postit-${item.color || 'yellow'}`;
+            el.id = `postit-${item.id}`;
+            el.style.left = item.x + '%';
+            el.style.top = item.y + '%';
+            el.style.width = (item.width || 100) + 'px';
+            el.style.height = (item.height || 80) + 'px';
+
+            // 색상 선택 버튼 생성
+            let colorDotsHTML = POST_IT_COLORS.map(c => 
+                `<div class="color-dot" style="background-color: ${getColorValue(c.name)}" onclick="changePostItColor('${item.id}', '${c.name}')"></div>`
+            ).join('');
+
+            el.innerHTML = `
+                <div class="post-it-header">
+                    <div class="post-it-color-picker">${colorDotsHTML}</div>
+                    <button class="btn-delete-postit" onclick="deletePostIt('${item.id}')">✕</button>
+                </div>
+                <textarea class="post-it-content" placeholder="메모" oninput="updatePostItContent('${item.id}', this.value)">${item.content}</textarea>
+            `;
+
+            const textarea = el.querySelector('.post-it-content');
+            
+            // 초기 폰트 크기 설정
+            const initialFontSize = calculateFontSize(item.width || 100, item.height || 80);
+            textarea.style.fontSize = initialFontSize + 'px';
+
+            // ResizeObserver로 크기 변경 감지
+            const resizeObserver = new ResizeObserver(entries => {
+                for (let entry of entries) {
+                    const { width, height } = entry.contentRect;
+                    const fontSize = calculateFontSize(width, height);
+                    textarea.style.fontSize = fontSize + 'px';
+                    
+                    // 크기 저장
+                    const dataItem = reviewData.find(d => d.id === item.id);
+                    if (dataItem) {
+                        dataItem.width = width;
+                        dataItem.height = height;
+                        saveReviewData();
+                    }
+                }
+            });
+            resizeObserver.observe(el);
+
+            // 드래그 기능
+            el.onmousedown = function(event) {
+                if (event.target.tagName.toLowerCase() === 'textarea') return;
+                if (event.target.classList.contains('color-dot')) return;
+                if (event.target.classList.contains('btn-delete-postit')) return;
+                
+                const rect = el.getBoundingClientRect();
+                const isResizeZone = (event.clientX > rect.right - 15 && event.clientY > rect.bottom - 15);
+                if (isResizeZone) return;
+
+                event.preventDefault();
+
+                let shiftX = event.clientX - el.getBoundingClientRect().left;
+                let shiftY = event.clientY - el.getBoundingClientRect().top;
+
+                const board = document.getElementById('reviewBoard');
+                const boardRect = board.getBoundingClientRect();
+
+                el.style.zIndex = 1000;
+
+                function moveAt(pageX, pageY) {
+                    let newLeft = pageX - shiftX - boardRect.left;
+                    let newTop = pageY - shiftY - boardRect.top;
+
+                    if (newLeft < 0) newLeft = 0;
+                    if (newTop < 0) newTop = 0;
+                    if (newLeft + el.offsetWidth > boardRect.width) newLeft = boardRect.width - el.offsetWidth;
+                    if (newTop + el.offsetHeight > boardRect.height) newTop = boardRect.height - el.offsetHeight;
+
+                    const percentX = (newLeft / boardRect.width) * 100;
+                    const percentY = (newTop / boardRect.height) * 100;
+
+                    el.style.left = percentX + '%';
+                    el.style.top = percentY + '%';
+                }
+
+                function onMouseMove(event) {
+                    moveAt(event.pageX, event.pageY);
+                }
+
+                document.addEventListener('mousemove', onMouseMove);
+
+                const onMouseUp = function() {
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('mouseup', onMouseUp);
+                    el.style.zIndex = 10;
+
+                    const finalRect = el.getBoundingClientRect();
+                    const finalX = ((finalRect.left - boardRect.left) / boardRect.width) * 100;
+                    const finalY = ((finalRect.top - boardRect.top) / boardRect.height) * 100;
+                    
+                    const dataItem = reviewData.find(d => d.id === item.id);
+                    if (dataItem) {
+                        dataItem.x = finalX;
+                        dataItem.y = finalY;
+                        saveReviewData();
+                    }
+                };
+                
+                document.addEventListener('mouseup', onMouseUp);
+            };
+
+            el.ondragstart = function() {
+                return false;
+            };
+
+            container.appendChild(el);
+        }
+
+        function getColorValue(colorName) {
+            const colors = {
+                yellow: '#fff9c4',
+                pink: '#f8bbd9',
+                blue: '#b3e5fc',
+                green: '#c8e6c9',
+                orange: '#ffe0b2',
+                purple: '#e1bee7'
+            };
+            return colors[colorName] || colors.yellow;
+        }
+
+        function updatePostItContent(id, content) {
+            const item = reviewData.find(d => d.id === id);
+            if (item) {
+                item.content = content;
+                saveReviewData();
+            }
+        }
+    </script>
+</body>
+</html>
